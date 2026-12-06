@@ -57,7 +57,7 @@
 * **Belge Türüne Göre Özet:** Sözleşme, dilekçe, mahkeme kararı, ihtarname, bilirkişi raporu ve icra belgeleri otomatik algılanır; özet o türe uygun başlıklarla çıkarılır. Örneğin sözleşmelerde *davacı / davalı* yerine *kiraya veren / kiracı* gibi taraf sıfatları kullanılır. Tür yanlış algılanırsa özet penceresinden değiştirilebilir.
 * **Uzun Evraklar:** 30.000 karaktere kadar olan evraklar bütün olarak; daha uzun evraklar giriş, gelişme ve sonuç / hüküm bölümleri birleştirilerek özetlenir.
 * **Ekran Kartı Hızlandırma:** Ayarlar'daki **İşlem birimi** (*Otomatik / İşlemci / Ekran Kartı*) ile uygun bir harici ekran kartında özetler **3-5 kat daha hızlı** üretilir. Kart ilk kullanımda doğrulanır; sorun çıkarsa otomatik olarak işlemciye dönülür.
-* **Model Yönetimi:** Model (~3,1 GB) Ayarlar'dan bir kez indirilir; indirme yarıda kalırsa kaldığı yerden devam eder. **Modeli Sil** ile kaldırılabilir.
+* **Model Yönetimi:** Model (~3,1 GB) Ayarlar'dan bir kez indirilir; indirme yarıda kalırsa kaldığı yerden devam eder. İndirileceği klasör **Model klasörü** ile seçilebilir (ör. harici disk). **Modeli Sil** ile kaldırılabilir.
 
 > ⚠️ AI özeti hata içerebilir. Hukuki işlemlerde daima asıl belgeyi esas alın.
 
@@ -71,7 +71,12 @@
 
 ## 🚀 Sürüm Geçmişi
 
-### 🆕 v2.1.0: macOS Desteği
+### 🆕 v2.2.0: Model Klasörü Seçimi
+* **📁 Model Klasörü:** AI modelinin indirileceği ve okunacağı klasör artık **Ayarlar ➔ AI Evrak Özeti ➔ Model klasörü** bölümünden seçilebilir (ör. başka bir disk ya da harici disk). **Varsayılan** ile uygulamanın kendi klasörüne dönülür.
+* **Modeli Taşıma:** Klasör değiştirilirken indirilmiş model yeni klasöre taşınabilir; yeniden indirmek gerekmez. Taşıma yarıda kalırsa model eski yerinde korunur.
+* **Harici Disk Takılı Değilse:** Seçilen klasöre ulaşılamazsa uyarı gösterilir ve uygulamanın kendi klasörü kullanılır.
+
+### v2.1.0: macOS Desteği
 * **🍎 macOS Sürümü:** Uygulama artık Apple Silicon (M1 ve sonrası) Mac'lerde de çalışıyor. Windows ve Mac aynı koddan derleniyor; tüm özellikler iki sistemde de kullanılabilir.
 * **Mac'te AI Evrak Özeti:** Özetler Mac'in ekran kartında (**Metal**) üretilir; ayrıca bir kurulum gerekmez.
 * **Windows:** Davranış ve görünüm değişmedi.
