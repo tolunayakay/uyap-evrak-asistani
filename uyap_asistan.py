@@ -468,23 +468,45 @@ AI_ORTA_KARAKTER = 5000
 AI_SONUC_KARAKTER = 15000
 
 
+_AI_MODEL_KLASORU_DOSYASI = os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "model_klasoru.txt")
+
+
+def ai_varsayilan_model_klasoru() -> str:
+    return os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "models")
+
+
+def ai_secili_model_klasoru() -> str:
+    """Kullanıcının Ayarlar'dan seçtiği klasör ("" = varsayılan). Ulaşılabilir olması gerekmez."""
+    try:
+        with open(_AI_MODEL_KLASORU_DOSYASI, encoding="utf-8") as f:
+            return os.path.expanduser(f.read().strip())
+    except OSError:
+        return ""
+
+
+def ai_model_klasoru_ayarla(klasor: str):
+    """Seçilen klasörü kaydeder; boş ya da varsayılanla aynıysa seçim kaldırılır."""
+    if not klasor or os.path.normpath(klasor) == os.path.normpath(ai_varsayilan_model_klasoru()):
+        try:
+            os.remove(_AI_MODEL_KLASORU_DOSYASI)
+        except OSError:
+            pass
+        return
+    with open(_AI_MODEL_KLASORU_DOSYASI, "w", encoding="utf-8") as f:
+        f.write(klasor + "\n")
+
+
 def ai_model_klasoru() -> str:
     """Modelin bulunduğu klasör.
 
-    Ayar klasöründeki model_klasoru.txt dosyasında bir klasör yolu yazılıysa
-    ve o klasör varsa (ör. takılı harici disk) model oradan okunur ve oraya
-    indirilir; yoksa ayar klasörünün altındaki "models" kullanılır.
+    Ayarlar'dan bir klasör seçildiyse (model_klasoru.txt) ve o klasör varsa
+    (ör. takılı harici disk) model oradan okunur ve oraya indirilir; yoksa
+    ayar klasörünün altındaki "models" kullanılır.
     """
-    ozel = ""
-    try:
-        with open(os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "model_klasoru.txt"),
-                  encoding="utf-8") as f:
-            ozel = os.path.expanduser(f.read().strip())
-    except OSError:
-        pass
+    ozel = ai_secili_model_klasoru()
     if ozel and os.path.isdir(ozel):
         return ozel
-    klasor = os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "models")
+    klasor = ai_varsayilan_model_klasoru()
     os.makedirs(klasor, exist_ok=True)
     return klasor
 
@@ -3523,6 +3545,7 @@ class ModernUyapAsistani(CTkDnD):
             return
 
         self._ai_islem_birimi_satiri(kart)
+        self._ai_model_klasoru_satiri(kart)
 
         if ai_model_indirildi():
             boyut = os.path.getsize(ai_model_yolu()) / (1024 * 1024)
@@ -3636,6 +3659,115 @@ class ModernUyapAsistani(CTkDnD):
                 else:
                     bilgi_yaz(_AI_GPU_ONBELLEK)
             bilgi_lbl.after(300, bekle)
+
+    def _ai_model_klasoru_satiri(self, kart):
+        """Modelin indirileceği/okunacağı klasör: göster, değiştir, varsayılana dön."""
+        satir = ctk.CTkFrame(kart, fg_color="transparent")
+        satir.pack(fill="x", padx=14, pady=(4, 2))
+        ctk.CTkLabel(satir, text="Model klasörü:", font=ctk.CTkFont(family=ARAYUZ_FONTU, size=12, weight="bold"),
+                     text_color=("#0F172A", "#F8FAFC")).pack(side="left")
+
+        secili = ai_secili_model_klasoru()
+        ctk.CTkButton(
+            satir, text="Değiştir…", width=90, height=28, corner_radius=8,
+            font=ctk.CTkFont(family=ARAYUZ_FONTU, size=11, weight="bold"),
+            command=lambda: self._ai_model_klasoru_degistir(kart)
+        ).pack(side="right")
+        if secili:
+            ctk.CTkButton(
+                satir, text="Varsayılan", width=90, height=28, corner_radius=8,
+                fg_color="transparent", border_width=1,
+                text_color=("#0F172A", "#F8FAFC"),
+                font=ctk.CTkFont(family=ARAYUZ_FONTU, size=11),
+                command=lambda: self._ai_model_klasoru_degistir(kart, varsayilan=True)
+            ).pack(side="right", padx=(0, 6))
+
+        if secili and not os.path.isdir(secili):
+            metin = f"⚠ Seçilen klasöre ulaşılamıyor (disk takılı değil mi?):\n{secili}\nŞimdilik varsayılan klasör kullanılıyor."
+        else:
+            metin = secili or "Varsayılan (uygulamanın kendi klasörü)"
+        ctk.CTkLabel(kart, text=metin, font=ctk.CTkFont(family=ARAYUZ_FONTU, size=11),
+                     text_color=("#64748B", "#94A3B8"), justify="left", wraplength=420
+                     ).pack(anchor="w", padx=14, pady=(0, 8))
+
+    def _ai_model_klasoru_degistir(self, kart, varsayilan=False):
+        ebeveyn = self._ayarlar_penceresi if hasattr(self, "_ayarlar_penceresi") else self
+        if getattr(self, "_ai_ozet_calisiyor", False):
+            messagebox.showwarning("Meşgul", "Bir özet işlemi sürerken model klasörü değiştirilemez.", parent=ebeveyn)
+            return
+        if getattr(self, "_ai_indirme_penceresi", None) is not None and self._ai_indirme_penceresi.winfo_exists():
+            messagebox.showwarning("Meşgul", "Model indirilirken klasör değiştirilemez.", parent=ebeveyn)
+            return
+
+        if varsayilan:
+            yeni = ai_varsayilan_model_klasoru()
+        else:
+            yeni = filedialog.askdirectory(title="Modelin Kaydedileceği Klasörü Seçin", parent=ebeveyn)
+            if not yeni:
+                return
+        yeni = os.path.normpath(yeni)
+        eski_yol = ai_model_yolu() if ai_model_indirildi() else None
+        yeni_yol = os.path.join(yeni, AI_MODEL_DOSYA_ADI)
+        if eski_yol and os.path.normpath(eski_yol) == os.path.normpath(yeni_yol):
+            return
+
+        tasi = False
+        if eski_yol and not os.path.exists(yeni_yol):
+            cevap = messagebox.askyesnocancel(
+                "Model Klasörü",
+                f"İndirilmiş model şu an:\n{os.path.dirname(eski_yol)}\n\n"
+                "Model yeni klasöre taşınsın mı?\n\n"
+                "Evet: taşınır (birkaç dakika sürebilir).\n"
+                "Hayır: eski yerinde kalır; yeni klasörde yeniden indirmeniz gerekir.",
+                parent=ebeveyn)
+            if cevap is None:
+                return
+            tasi = cevap
+
+        AiOzetMotoru.bosalt()
+        if not tasi:
+            ai_model_klasoru_ayarla(yeni)
+            self._ai_kart_yenile(kart)
+            self.durum_etiketi.configure(text=f"Model klasörü: {yeni}")
+            return
+
+        # Taşıma arka planda yapılır; arayüz ana iş parçacığından yoklanır
+        durum = {"bitti": False, "hata": None}
+
+        def is_parcacigi():
+            gecici = yeni_yol + ".part"
+            try:
+                import shutil
+                os.makedirs(yeni, exist_ok=True)
+                shutil.copyfile(eski_yol, gecici)
+                if os.path.getsize(gecici) != os.path.getsize(eski_yol):
+                    raise OSError("Kopya eksik kaldı.")
+                os.replace(gecici, yeni_yol)
+                os.remove(eski_yol)
+            except Exception as e:
+                durum["hata"] = e
+                try:
+                    if os.path.exists(gecici):
+                        os.remove(gecici)
+                except OSError:
+                    pass
+            durum["bitti"] = True
+
+        self.durum_etiketi.configure(text="AI modeli yeni klasöre taşınıyor...")
+        threading.Thread(target=is_parcacigi, daemon=True).start()
+
+        def bekle():
+            if not durum["bitti"]:
+                self.after(500, bekle)
+                return
+            if durum["hata"] is not None:
+                messagebox.showerror("Hata", f"Model taşınamadı; klasör değiştirilmedi:\n{durum['hata']}", parent=ebeveyn)
+                self.durum_etiketi.configure(text="Model taşınamadı.")
+            else:
+                ai_model_klasoru_ayarla(yeni)
+                self.durum_etiketi.configure(text=f"AI modeli taşındı: {yeni}")
+            self._ai_kart_yenile(kart)
+        self.after(500, bekle)
 
     def _ai_kart_yenile(self, kart):
         try:
