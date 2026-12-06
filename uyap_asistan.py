@@ -469,6 +469,21 @@ AI_SONUC_KARAKTER = 15000
 
 
 def ai_model_klasoru() -> str:
+    """Modelin bulunduğu klasör.
+
+    Ayar klasöründeki model_klasoru.txt dosyasında bir klasör yolu yazılıysa
+    ve o klasör varsa (ör. takılı harici disk) model oradan okunur ve oraya
+    indirilir; yoksa ayar klasörünün altındaki "models" kullanılır.
+    """
+    ozel = ""
+    try:
+        with open(os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "model_klasoru.txt"),
+                  encoding="utf-8") as f:
+            ozel = os.path.expanduser(f.read().strip())
+    except OSError:
+        pass
+    if ozel and os.path.isdir(ozel):
+        return ozel
     klasor = os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "models")
     os.makedirs(klasor, exist_ok=True)
     return klasor
@@ -481,7 +496,7 @@ def ai_model_yolu() -> str:
 def ai_eski_modelleri_temizle() -> int:
     """Model değiştiğinde eski sürümün dosyalarını (ve yarım indirmelerini) siler. Kazanılan MB'yi döndürür."""
     kazanilan = 0
-    klasor = os.path.join(os.path.dirname(AYAR_DOSYA_YOLU), "models")
+    klasor = ai_model_klasoru()
     for ad in AI_ESKI_MODEL_DOSYALARI:
         for yol in (os.path.join(klasor, ad), os.path.join(klasor, ad + ".part")):
             try:
